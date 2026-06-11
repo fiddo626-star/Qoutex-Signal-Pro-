@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Professional Forex Signal Generator with Live Market Data" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FSP" />
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Apple Touch Icons (generated via canvas — no external files needed) -->
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <title>Forex Signal Pro</title>
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- TradingView Lightweight Charts -->
+  <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+
+<!-- Loading Overlay -->
+<div id="loading-overlay" class="loading-overlay">
+  <div class="loading-logo">📈</div>
+  <div class="loading-text">Initializing Forex Signal Pro…</div>
+  <div class="loading-bar"><div class="loading-fill"></div></div>
+</div>
+
+<!-- ── API Key Gate ── -->
+<div id="api-gate" style="display:none">
+  <div class="gate-card">
+    <div class="gate-logo">
+      <div class="gate-logo-icon">📈</div>
+      <div class="gate-logo-text">
+        <h1>Forex Signal Pro</h1>
+        <span>Real-time signal engine</span>
+      </div>
+    </div>
+    <h2>Connect to TwelveData</h2>
+    <p>
+      This app connects directly to the
+      <a href="https://twelvedata.com" target="_blank" rel="noopener">TwelveData API</a>
+      for live market data. Get a free API key at
+      <a href="https://twelvedata.com/register" target="_blank" rel="noopener">twelvedata.com/register</a>
+      — no credit card required.
+    </p>
+    <div class="input-group">
+      <label for="gate-key-input">TwelveData API Key</label>
+      <input id="gate-key-input" type="text" placeholder="e.g. a1b2c3d4e5f6…" autocomplete="off" spellcheck="false" />
+    </div>
+    <button id="gate-submit" class="btn-primary">Launch App →</button>
+    <div class="gate-note">
+      🔒 Your API key is stored only in your browser's localStorage — never sent to any server except TwelveData's own API.
+    </div>
+  </div>
+</div>
+
+<!-- ── Main App ── -->
+<div id="app">
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="brand-icon">📈</div>
+      <span class="brand-name">Forex Signal Pro</span>
+    </div>
+    <div class="header-status">
+      <div id="conn-dot" class="conn-dot"></div>
+      <span id="conn-label" class="conn-label">Offline</span>
+    </div>
+  </header>
+
+  <!-- Tab Bar -->
+  <nav class="tab-bar">
+    <button class="tab-btn active" data-tab="signal">Signal</button>
+    <button class="tab-btn" data-tab="indicators">Indicators</button>
+    <button class="tab-btn" data-tab="chart">Chart</button>
+    <button class="tab-btn" data-tab="history">History</button>
+    <button class="tab-btn" data-tab="settings">Settings</button>
+  </nav>
+
+  <!-- Content -->
+  <main class="app-content">
+
+    <!-- ── SIGNAL TAB ── -->
+    <div class="tab-pane active" id="tab-signal">
+
+      <!-- Controls -->
+      <div class="controls-row">
+        <div class="control-group">
+          <label>Pair</label>
+          <select id="pair-select"></select>
+        </div>
+        <div class="control-group">
+          <label>Timeframe</label>
+          <select id="tf-select">
+            <option value="5s">5 seconds</option>
+            <option value="10s">10 seconds</option>
+            <option value="30s">30 seconds</option>
+            <option value="1m" selected>1 minute</option>
+            <option value="5m">5 minutes</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Aggregation note -->
+      <div id="agg-info" class="agg-info"></div>
+
+      <!-- Price Card -->
+      <div class="price-card">
+        <div class="price-header">
+          <span id="price-pair" class="price-pair">—</span>
+          <div class="live-badge">
+            <div class="live-dot"></div>
+            Live
+          </div>
+        </div>
+        <div id="price-value" class="price-value">—</div>
+        <div class="price-meta">
+          <div class="price-meta-item">
+            <span class="label">Last Update</span>
+            <span id="last-update" class="value">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Signal Output -->
+      <div id="signal-area">
+        <div class="empty-state">
+          <div class="empty-icon">📡</div>
+          <p>Tap <strong>Refresh Signal</strong> below to fetch live data and generate your first signal.</p>
+        </div>
+      </div>
+
+    </div><!-- /tab-signal -->
+
+    <!-- ── INDICATORS TAB ── -->
+    <div class="tab-pane" id="tab-indicators">
+
+      <div id="agg-info-ind" class="agg-info"></div>
+
+      <p class="section-title">Technical Indicators</p>
+      <div id="indicators-grid" class="indicators-grid">
+        <div class="empty-state" style="grid-column:1/-1">
+          <div class="empty-icon">🔬</div>
+          <p>Generate a signal first to see indicator values.</p>
+        </div>
+      </div>
+
+      <p class="section-title">Candlestick Patterns</p>
+      <div id="patterns-area" class="patterns-row">
+        <div class="no-patterns">No patterns yet — generate a signal first.</div>
+      </div>
+
+    </div><!-- /tab-indicators -->
+
+    <!-- ── CHART TAB ── -->
+    <div class="tab-pane" id="tab-chart">
+
+      <div class="chart-card">
+        <div class="chart-toolbar">
+          <span class="chart-title">Live Candlestick Chart</span>
+          <div class="chart-legend">
+            <div class="legend-item">
+              <div class="legend-line" style="background:#00d4ff"></div> EMA5
+            </div>
+            <div class="legend-item">
+              <div class="legend-line" style="background:#9c6bff"></div> EMA9
+            </div>
+            <div class="legend-item">
+              <div class="legend-line" style="background:#ffab00"></div> EMA21
+            </div>
+            <div class="legend-item">
+              <div class="legend-line" style="background:#00ff88;border-top:2px dashed #00ff88;height:0"></div> VWAP
+            </div>
+          </div>
+        </div>
+        <div id="chart-container"></div>
+      </div>
+
+    </div><!-- /tab-chart -->
+
+    <!-- ── HISTORY TAB ── -->
+    <div class="tab-pane" id="tab-history">
+
+      <div class="history-stats">
+        <div class="stat-box">
+          <span id="hist-total" class="s-val">0</span>
+          <span class="s-lbl">Total</span>
+        </div>
+        <div class="stat-box win">
+          <span id="hist-wins" class="s-val">0</span>
+          <span class="s-lbl">Wins</span>
+        </div>
+        <div class="stat-box lose">
+          <span id="hist-losses" class="s-val">0</span>
+          <span class="s-lbl">Losses</span>
+        </div>
+        <div class="stat-box rate">
+          <span id="hist-rate" class="s-val">0%</span>
+          <span class="s-lbl">Win Rate</span>
+        </div>
+      </div>
+
+      <div id="history-list" class="history-list">
+        <div class="empty-state">
+          <div class="empty-icon">📋</div>
+          <p>No signals yet. Generate your first signal!</p>
+        </div>
+      </div>
+
+    </div><!-- /tab-history -->
+
+    <!-- ── SETTINGS TAB ── -->
+    <div class="tab-pane" id="tab-settings">
+
+      <div class="settings-section">
+        <div class="settings-section-title">API Connection</div>
+        <div class="settings-row">
+          <div>
+            <label>TwelveData API Key</label>
+            <span>Used for all market data requests</span>
+          </div>
+          <span id="settings-api-key" class="settings-value">—</span>
+        </div>
+        <div class="settings-row">
+          <div>
+            <label>Change API Key</label>
+            <span>Re-enter your API credentials</span>
+          </div>
+          <button id="change-key-btn" class="btn-change">Change</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Current Session</div>
+        <div class="settings-row">
+          <div>
+            <label>Active Pair</label>
+          </div>
+          <span id="settings-pair" class="settings-value">—</span>
+        </div>
+        <div class="settings-row">
+          <div>
+            <label>Timeframe</label>
+          </div>
+          <span id="settings-tf" class="settings-value">—</span>
+        </div>
+        <div class="settings-row">
+          <div>
+            <label>Auto-refresh Interval</label>
+          </div>
+          <span id="settings-interval" class="settings-value">—</span>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Data</div>
+        <div class="settings-row">
+          <div>
+            <label>Clear Signal History</label>
+            <span>Remove all saved signals and results</span>
+          </div>
+          <button id="clear-history-btn" class="btn-danger">Clear</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">About</div>
+        <div class="settings-row">
+          <div>
+            <label>Forex Signal Pro</label>
+            <span>Version 1.0.0 · PWA</span>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div>
+            <label>Data Source</label>
+            <span>TwelveData REST API (direct connection)</span>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div>
+            <label>Sub-minute Timeframes</label>
+            <span>5s / 10s / 30s are built by splitting 1-minute candles from TwelveData into synthetic sub-candles via linear interpolation. Signal engine always uses completed 1-minute candles as the base analytical unit for accuracy.</span>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /tab-settings -->
+
+  </main>
+
+  <!-- Refresh Bar (persistent) -->
+  <div class="refresh-bar">
+    <button id="btn-refresh" class="btn-refresh">
+      <div class="spinner"></div>
+      <span class="refresh-txt">🔄 Refresh Signal</span>
+    </button>
+  </div>
+
+</div><!-- /app -->
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<!-- Icon generator script: creates canvas-based PWA icons -->
+<script>
+(function generateIcons() {
+  const sizes = [72,96,128,144,152,192,384,512];
+  sizes.forEach(s => {
+    const canvas = document.createElement('canvas');
+    canvas.width = s; canvas.height = s;
+    const ctx = canvas.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, s, s);
+    g.addColorStop(0, '#00d4ff');
+    g.addColorStop(1, '#9c6bff');
+    ctx.fillStyle = g;
+    const r = s * 0.2;
+    ctx.beginPath();
+    ctx.moveTo(r, 0); ctx.lineTo(s - r, 0); ctx.quadraticCurveTo(s, 0, s, r);
+    ctx.lineTo(s, s - r); ctx.quadraticCurveTo(s, s, s - r, s);
+    ctx.lineTo(r, s); ctx.quadraticCurveTo(0, s, 0, s - r);
+    ctx.lineTo(0, r); ctx.quadraticCurveTo(0, 0, r, 0);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.font = `bold ${s * 0.48}px serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('📈', s/2, s/2);
+
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      // Inject apple-touch-icon link for this size
+      const link = document.querySelector(`link[rel="apple-touch-icon"][sizes="${s}x${s}"]`) ||
+                   (() => { const l = document.createElement('link'); l.rel='apple-touch-icon'; document.head.appendChild(l); return l; })();
+      link.setAttribute('sizes', `${s}x${s}`);
+      link.href = url;
+    });
+  });
+})();
+</script>
+
+<script src="app.js"></script>
+
+</body>
+</html>
