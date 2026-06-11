@@ -1,0 +1,152 @@
+# 📈 Forex Signal Pro — PWA
+
+A complete mobile-first Progressive Web App for real-time Forex signal generation using live market data from **TwelveData API**.
+
+---
+
+## ✅ What's Included
+
+| File | Purpose |
+|------|---------|
+| `index.html` | App shell, tabs, UI layout |
+| `styles.css` | Full dark trading UI (Inter + JetBrains Mono) |
+| `app.js` | Signal engine, indicators, TwelveData integration |
+| `service-worker.js` | PWA offline caching |
+| `manifest.json` | PWA install metadata |
+
+---
+
+## 🔑 Get a Free TwelveData API Key
+
+1. Go to [twelvedata.com/register](https://twelvedata.com/register)
+2. Create a free account
+3. Copy your API key from the dashboard
+4. Paste it into the app on first launch
+
+**Free tier:** 8 API calls/min · 800/day — sufficient for all features.
+
+---
+
+## 🚀 Option A: Run Locally
+
+### Method 1 — Python (fastest)
+```bash
+cd ForexSignalPro
+python3 -m http.server 8080
+# then open: http://localhost:8080
+```
+
+### Method 2 — Node.js / npx
+```bash
+cd ForexSignalPro
+npx serve .
+# then open the URL shown in terminal
+```
+
+### Method 3 — VS Code Live Server
+- Install the **Live Server** extension
+- Right-click `index.html` → **Open with Live Server**
+
+> ⚠️ You **must** use a local server (not `file://`). PWA service workers require HTTP/HTTPS.
+
+---
+
+## 🌐 Option B: Host Free on GitHub Pages
+
+1. Create a new GitHub repository (public)
+2. Push all files to the `main` branch:
+   ```bash
+   git init
+   git add .
+   git commit -m "Forex Signal Pro v1.0"
+   git remote add origin https://github.com/YOUR_USERNAME/forex-signal-pro.git
+   git push -u origin main
+   ```
+3. Go to **Settings → Pages** in your repo
+4. Set Source: **Deploy from branch → main → / (root)**
+5. Your app will be live at:
+   `https://YOUR_USERNAME.github.io/forex-signal-pro/`
+
+---
+
+## 📱 Option C: Install on Android as PWA
+
+### From GitHub Pages (recommended):
+1. Open Chrome on Android
+2. Navigate to your GitHub Pages URL
+3. Enter your TwelveData API key when prompted
+4. Chrome will show **"Add to Home Screen"** banner — tap it
+5. OR tap the ⋮ menu → **"Add to Home screen"** / **"Install app"**
+6. The app installs with a native icon and launches in standalone mode
+
+### From localhost (for testing):
+1. Connect your phone to the same WiFi as your computer
+2. Find your computer's local IP: `ipconfig` (Windows) or `ifconfig` (Mac/Linux)
+3. Open Chrome on Android: `http://192.168.X.X:8080`
+4. Add to Home Screen from the Chrome menu
+
+---
+
+## ⏱️ How Sub-minute Timeframes Work
+
+TwelveData's minimum REST interval is **1 minute**. For 5s/10s/30s timeframes:
+
+| Selected TF | Source Data | Method |
+|-------------|-------------|--------|
+| 5 seconds | 1-min candles | Each 1min candle → 12 synthetic 5s candles |
+| 10 seconds | 1-min candles | Each 1min candle → 6 synthetic 10s candles |
+| 30 seconds | 1-min candles | Each 1min candle → 2 synthetic 30s candles |
+| 1 minute | 1-min candles | Direct (no aggregation) |
+
+**Synthetic candle construction:** Price moves linearly from `open → close` within each minute. Wicks are distributed proportionally. Volume is split evenly.
+
+**Important:** For all sub-minute timeframes, the **signal engine still uses completed 1-minute candles** as the atomic analytical unit. Synthetic candles are only used for chart display. This ensures signal accuracy is not compromised by interpolation artifacts.
+
+---
+
+## 📊 Signal Engine Overview
+
+### Indicators Used
+- **EMA 5, 9, 21, 50** — trend direction and crossovers
+- **RSI 14, RSI 6** — momentum and overbought/oversold zones
+- **Stochastic %K/%D** — momentum with crossovers
+- **MACD (12/26/9)** — momentum and trend confirmation
+- **Bollinger Bands (20/2)** — volatility and mean reversion
+- **VWAP** — intraday price fairness level
+- **ATR 14** — volatility context
+- **ADX 14** — trend strength (+DI/-DI)
+
+### Pattern Detection
+Bullish Engulfing · Bearish Engulfing · Hammer · Shooting Star · Doji · Morning Star · Evening Star · Bullish Pin Bar · Bearish Pin Bar
+
+### Scoring System
+Each indicator and pattern contributes a weighted score to either **Bull Score** or **Bear Score**:
+- EMA full stack: ±15 pts
+- EMA crossover: ±12 pts
+- VWAP position: ±8 pts
+- RSI zones: up to ±10 pts
+- MACD: ±10 pts
+- Stochastic: ±8 pts
+- Bollinger Bands: ±8 pts
+- ADX trend: ±6 pts
+- Each pattern: ±10 pts
+
+**Signal rule:** If Bull% ≥ 60% → BUY · Bear% ≥ 60% → SELL · otherwise → SKIP
+
+**Important:** Signals are generated from **completed candles only**. The currently-forming candle is never used. Each signal predicts the **next** candle.
+
+---
+
+## ⚠️ Disclaimer
+
+This app is for educational and informational purposes only. Past signal performance does not guarantee future results. Do not trade real money based solely on automated signals. Always use proper risk management.
+
+---
+
+## 🛠️ Tech Stack
+
+- **Vanilla JS** (no framework) — fast, lightweight, zero dependencies
+- **TradingView Lightweight Charts v4** — real candlestick rendering
+- **TwelveData REST API** — live Forex market data
+- **PWA** — installable, offline-capable via Service Worker
+- **CSS custom properties** — full dark theme system
