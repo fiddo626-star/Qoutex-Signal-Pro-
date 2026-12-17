@@ -75,7 +75,7 @@ function setConn(status) {
 // ── TwelveData API ─────────────────────────────────────────
 
 async function fetchCandles(pair, interval, outputsize = 100) {
-  const symbol = pair.replace('/', '');
+  const symbol = pair;
   const url = `https://api.twelvedata.com/time_series?symbol=${symbol}&interval=${interval}&outputsize=${outputsize}&apikey=${State.apiKey}&format=JSON`;
   const resp = await fetch(url);
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
